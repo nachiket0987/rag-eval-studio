@@ -1,121 +1,165 @@
-# ⚡ RAG-Eval-Studio: Enterprise RAG Evaluation & Hallucination Benchmarking Suite
+<div align="center">
+
+# ⚡ RAG-Eval-Studio
+### Enterprise RAG Evaluation & Hallucination Benchmarking Suite
 
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![LangChain](https://img.shields.io/badge/LangChain-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)](https://www.langchain.com/)
 [![FAISS](https://img.shields.io/badge/FAISS-Vector%20DB-00599C?style=for-the-badge&logo=meta&logoColor=white)](https://github.com/facebookresearch/faiss)
-[![RAGAS](https://img.shields.io/badge/RAGAS-Evaluation-FF6F61?style=for-the-badge)](https://github.com/explodinggradients/ragas)
+[![RAGAS Framework](https://img.shields.io/badge/RAGAS-Evaluation-FF6F61?style=for-the-badge)](https://github.com/explodinggradients/ragas)
 [![HuggingFace](https://img.shields.io/badge/HuggingFace-Transformers-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](https://huggingface.co/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
-**RAG-Eval-Studio** is an enterprise-grade Retrieval-Augmented Generation (RAG) framework and evaluation engine. It integrates **LangChain**, **FAISS**, and **RAGAS** to benchmark open-source Large Language Models (LLMs) against complex factual datasets, specifically measuring **hallucination rates**, **context precision**, and **semantic answer correctness**.
+*An end-to-end framework for evaluating Retrieval-Augmented Generation (RAG) pipelines, quantifying LLM hallucinations, and benchmarking open-source language models using synthetic evaluation datasets.*
+
+[Key Features](#-key-features) • [Architecture](#-system-architecture--workflow) • [Benchmarks](#-evaluation-benchmarks--findings) • [Quickstart](#-installation--quickstart) • [Roadmap](#-roadmap--future-enhancements) • [Author](#-author--contact)
+
+---
+
+</div>
+
+## 📌 Executive Summary & Problem Statement
+
+Deploying Retrieval-Augmented Generation (RAG) applications to production presents a critical challenge: **verifying that LLM-generated answers are strictly factual, complete, and grounded in retrieved context.** Standard metrics like BLEU or ROUGE fail to measure semantic accuracy or subtle hallucinations.
+
+**RAG-Eval-Studio** addresses this bottleneck by integrating **LangChain**, **FAISS vector search**, **BAAI embeddings**, and **RAGAS** automated evaluation metrics. It systematically stress-tests open-source models (`LLaMA-2`, `Falcon`) against technical domain knowledge, producing actionable quantitative scores across **Faithfulness**, **Answer Relevancy**, **Context Precision**, and **Context Recall**.
 
 ---
 
 ## 🌟 Key Features
 
-- 🎯 **Automated Hallucination Detection:** Quantifies factual consistency and hallucinations across open-source LLMs (`LLaMA2-7B`, `Falcon-7B`).
-- ⚡ **High-Performance Vector Indexing:** Utilizes **FAISS** in-memory vector database paired with **BAAI/bge-large-en-v1.5** embeddings for semantic similarity scoring.
-- 📊 **Multi-Metric RAGAS Assessment:** Evaluates end-to-end performance across 5 key dimensions:
-  - **Faithfulness** (Hallucination score)
-  - **Answer Relevancy** (Prompt-response fit)
-  - **Context Precision** (Signal-to-noise ratio in retrieval)
-  - **Context Recall** (Coverage of ground-truth knowledge)
-  - **Answer Correctness** (Semantic accuracy against ground-truth)
-- 🧪 **Synthetic Testset Generation:** Automatically synthesizes multi-type evaluation benchmarks (**Simple**, **Reasoning**, and **Multi-Context** questions).
-- 🛠️ **Production Ready Modular Architecture:** Fully expandable for enterprise multi-document ingestion and custom LLM evaluation pipelines.
+| Feature | Capability | Technology Stack |
+| :--- | :--- | :--- |
+| **Factual Ingestion & Indexing** | Web scraping & recursive chunking of complex technical corpora | LangChain, `WebBaseLoader`, `RecursiveCharacterTextSplitter` |
+| **High-Density Vector Search** | Semantic embedding generation and cosine similarity retrieval | BAAI (`bge-large-en-v1.5`), `FAISS` Vector DB |
+| **Open-Source LLM Q&A** | Context-grounded Q&A execution with customized prompt templates | HuggingFace Pipeline (`LLaMA2-7B-Chat`, `Falcon-7B`) |
+| **Synthetic Testset Generation** | Automated synthesis of multi-type test cases (*Simple*, *Reasoning*, *Multi-Context*) | RAGAS `TestsetGenerator`, OpenAI `gpt-4o` |
+| **Multi-Metric Hallucination Scoring**| Quantitative scoring (0.0 to 1.0) of hallucination rates and retrieval noise | RAGAS Metrics (`Faithfulness`, `Answer Relevancy`, `Context Precision`) |
 
 ---
 
-## 🏗️ Architecture & Workflow
+## 🏗️ System Architecture & Workflow
 
 ```
-┌────────────────────────┐      ┌─────────────────────────┐      ┌─────────────────────────┐
-│ Web Base Data Ingestion│ ───► │  Recursive Text Splitter│ ───► │ BAAI BGE Vector Embed   │
-└────────────────────────┘      └─────────────────────────┘      └─────────────────────────┘
-                                                                              │
-                                                                              ▼
-┌────────────────────────┐      ┌─────────────────────────┐      ┌─────────────────────────┐
-│  RAGAS Metrics Report  │ ◄─── │ RetrievalQA LLM Pipeline│ ◄─── │   FAISS Vector Store    │
-└────────────────────────┘      └─────────────────────────┘      └─────────────────────────┘
+               ┌────────────────────────────────────────────────────────┐
+               │              DATA INGESTION & PREPROCESSING             │
+               │   WebBaseLoader ──► RecursiveCharacterTextSplitter     │
+               └───────────────────────────┬────────────────────────────┘
+                                           │
+                                           ▼
+               ┌────────────────────────────────────────────────────────┐
+               │             VECTOR EMBEDDING & INDEXING LAYER           │
+               │    BAAI/bge-large-en-v1.5 ──► FAISS In-Memory Store    │
+               └───────────────────────────┬────────────────────────────┘
+                                           │
+                    ┌──────────────────────┴──────────────────────┐
+                    ▼                                             ▼
+┌───────────────────────────────────────┐     ┌───────────────────────────────────────┐
+│     RETRIEVAL-AUGMENTED GENERATION    │     │      SYNTHETIC TESTSET GENERATION     │
+│   RetrievalQA + Open-Source LLMs      │     │    RAGAS TestsetGenerator Engine    │
+│    (LLaMA2-7B / Falcon-7B-Instruct)   │     │ (Simple, Reasoning, Multi-Context)    │
+└───────────────────┬───────────────────┘     └───────────────────┬───────────────────┘
+                    │                                             │
+                    └──────────────────────┬──────────────────────┘
+                                           ▼
+               ┌────────────────────────────────────────────────────────┐
+               │               RAGAS MULTI-METRIC EVALUATION            │
+               │  • Faithfulness              • Context Precision       │
+               │  • Answer Relevancy          • Context Recall          │
+               │  • Answer Correctness                                  │
+               └────────────────────────────────────────────────────────┘
 ```
 
-1. **Ingestion & Preprocessing:** Extracts unstructured text from target domains via LangChain `WebBaseLoader`.
-2. **Chunking & Embedding:** Chunks content into overlapping passages using `RecursiveCharacterTextSplitter` and embeds them via `BAAI/bge-large-en-v1.5`.
-3. **Retrieval & Generation:** Performs cosine similarity retrieval in FAISS to construct prompt context for local or API-hosted open-source LLMs (`HuggingFacePipeline`).
-4. **Evaluation Engine:** Generates synthetic benchmark datasets and calculates automated quantitative scores using `RAGAS`.
+1. **Ingestion & Indexing:** Extracts unstructured web data, splits passages into semantically balanced text chunks, and builds a FAISS vector index.
+2. **Retrieval-Augmented Q&A:** Queries top-$k$ nearest neighbor vectors to formulate grounded prompts for local Hugging Face model inference.
+3. **Synthetic Testset Generation:** Leverages LLM reasoning to automatically construct ground-truth evaluation pairs across three difficulty tiers.
+4. **Quantitative Evaluation:** Evaluates generated responses against retrieved context and ground-truth text to pinpoint exact failure modes.
 
 ---
 
 ## 📈 Evaluation Benchmarks & Findings
 
-Evaluated against the **HuggingFace Hallucinations Leaderboard** benchmark dataset:
+Testing conducted against the **HuggingFace Hallucinations Leaderboard** technical dataset:
 
-### 1. Retrieval Similarity Benchmark
-- **L2 Distance Score (`similarity_search_with_score`):** `0.4172` (Top 1), `0.4244` (Top 2), `0.4498` (Top 3)
-- **Relevance Score (`similarity_search_with_relevance_scores`):** `0.7050` (Normalized similarity score)
+### 1️⃣ Vector Retrieval Distance & Relevance
+- **Cosine L2 Distance (`similarity_search_with_score` - lower is better):**
+  - Chunk 1: `0.4172` | Chunk 2: `0.4244` | Chunk 3: `0.4498`
+- **Normalized Relevance Score (`similarity_search_with_relevance_scores` - higher is better):**
+  - Chunk 1: `0.7050` | Chunk 2: `0.6999` | Chunk 3: `0.6819`
 
-### 2. RAGAS Multi-Metric Benchmark Table
+### 2️⃣ RAGAS Multi-Metric Benchmark Performance Table
 
 | Question Type | Question Prompt | Faithfulness | Answer Relevancy | Context Recall | Context Precision | Answer Correctness |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Simple QA 1** | *HaluEval tasks & examples* | **1.000** | **0.941** | **1.000** | **1.000** | **0.613** |
-| **Simple QA 2** | *IFEval task evaluation* | **1.000** | **0.935** | **1.000** | **1.000** | **0.656** |
-| **Reasoning** | *Best models in IFEval & sizes* | **0.000** | **0.886** | **0.500** | **0.000** | **0.525** |
-| **Multi-Context**| *Summarisation datasets in leaderboard*| **0.000** | **0.905** | **1.000** | **0.333** | **0.430** |
+| **Simple QA 1** | *What types of examples are included in HaluEval?* | **1.000** | **0.941** | **1.000** | **1.000** | **0.613** |
+| **Simple QA 2** | *How is model performance evaluated in IFEval?* | **1.000** | **0.935** | **1.000** | **1.000** | **0.656** |
+| **Reasoning** | *Which models achieved best results in IFEval & sizes?* | **0.000** | **0.886** | **0.500** | **0.000** | **0.525** |
+| **Multi-Context**| *What datasets evaluate summarisation capabilities?*| **0.000** | **0.905** | **1.000** | **0.333** | **0.430** |
 
-> 📌 **Key Insight:** Standard RAG pipelines perform perfectly (100% score) on direct factual lookups, but experience hallucination spikes (0.00 faithfulness) on complex multi-context reasoning queries. This demonstrates the critical necessity of **Hybrid Search (Dense + Sparse)** and **Reranking Models (`bge-reranker`)**.
+> 💡 **Architectural Insight:** While standard vector RAG pipelines achieve **100% precision on single-fact queries**, they experience **0.00 faithfulness on multi-context reasoning queries** due to missing background chunk parameters. This empirically proves the necessity of **Hybrid Retrieval (Dense + Sparse)** and **Cross-Encoder Reranking**.
 
 ---
 
-## 🛠️ Setup & Installation
+## 📂 Repository Structure
+
+```
+rag-eval-studio/
+├── RAG_Langchain_Ragas.ipynb    # End-to-end interactive evaluation notebook
+├── setup.py                     # Python package distribution metadata
+├── requirements.txt             # Environment dependency specifications
+├── README.md                    # System documentation & evaluation findings
+├── .gitignore                   # Version control exclusion rules
+└── evaluation/
+    ├── testset.csv              # Synthetic evaluation benchmark dataset
+    └── results.csv              # Detailed RAGAS quantitative metric outputs
+```
+
+---
+
+## 🛠️ Installation & Quickstart
 
 ### Prerequisites
-- Python 3.9+
-- GPU runtime (recommended for local Hugging Face LLM inference, e.g., Google Colab T4 / A100)
-- OpenAI API Key (required for RAGAS synthetic test set generation and evaluation scoring)
+- Python 3.9 or higher
+- NVIDIA GPU with 12GB+ VRAM (recommended for local Hugging Face LLM inference, e.g. Google Colab T4/A100)
+- OpenAI API Key (required for RAGAS evaluation runner)
 
-### Quickstart
+### Step 1: Environment Setup
+```bash
+# Clone repository
+git clone https://github.com/nachiket0987/rag-eval-studio.git
+cd rag-eval-studio
 
-1. **Clone the Repository:**
-   ```bash
-   git clone https://github.com/nachiket0987/rag-eval-studio.git
-   cd rag-eval-studio
-   ```
+# Create and activate virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 
-2. **Create Virtual Environment & Install Dependencies:**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   pip install -e .
-   ```
+# Install core dependencies
+pip install -r requirements.txt
+pip install -e .
+```
 
-3. **Configure Environment Variables:**
-   Create a `.env` file in the root directory:
-   ```env
-   OPENAI_API_KEY=your_openai_api_key_here
-   HUGGINGFACEHUB_API_TOKEN=your_huggingface_token_here
-   ```
+### Step 2: Configure Credentials
+Create a `.env` file in the project root:
+```env
+OPENAI_API_KEY=sk-proj-your_openai_api_key_here
+HUGGINGFACEHUB_API_TOKEN=hf_your_huggingface_token_here
+```
 
-4. **Run Evaluation Suite:**
-   Open and execute the interactive Jupyter Notebook:
-   ```bash
-   jupyter notebook RAG_Langchain_Ragas.ipynb
-   ```
+### Step 3: Run Interactive Benchmark
+Launch the evaluation notebook:
+```bash
+jupyter notebook RAG_Langchain_Ragas.ipynb
+```
 
 ---
 
-## 🚀 Deployment Steps
+## 🗺️ Roadmap & Future Enhancements
 
-### Option A: Interactive Colab Execution
-Upload `RAG_Langchain_Ragas.ipynb` directly to Google Colab, select GPU hardware accelerator (T4/V100), and execute cells sequentially.
-
-### Option B: Local / Containerized Deployment
-Build and run via Docker (optional):
-```bash
-docker build -t rag-eval-studio .
-docker run -p 8888:8888 --gpus all -e OPENAI_API_KEY=$OPENAI_API_KEY rag-eval-studio
-```
+- [ ] **Hybrid Search Engine:** Integrate `BM25` sparse search with `FAISS` dense vector search using Reciprocal Rank Fusion (RRF).
+- [ ] **Cross-Encoder Reranker:** Add `BAAI/bge-reranker-base` to re-score top-$k$ retrieved context passages.
+- [ ] **Interactive Web UI:** Build a standalone **Streamlit Dashboard** for real-time RAG evaluation.
+- [ ] **FastAPI Endpoint:** Expose RESTful API endpoints (`/ingest`, `/query`, `/evaluate`) for enterprise microservice integration.
+- [ ] **Automated CI/CD:** Set up GitHub Actions for continuous evaluation testing on dataset changes.
 
 ---
 
@@ -126,10 +170,10 @@ docker run -p 8888:8888 --gpus all -e OPENAI_API_KEY=$OPENAI_API_KEY rag-eval-st
 
 - **GitHub:** [@nachiket0987](https://github.com/nachiket0987)
 - **Email:** [nachiketlohar0306@gmail.com](mailto:nachiketlohar0306@gmail.com)
-- **LinkedIn:** [Nachiket Gadilohar Profile](https://linkedin.com/in/nachiket-gadilohar-profile/)
+- **LinkedIn:** [linkedin.com/in/nachiket-gadilohar-profile/](https://linkedin.com/in/nachiket-gadilohar-profile/)
 
 ---
 
 ## 📄 License
 
-Distributed under the MIT License. See `LICENSE` for more details.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
